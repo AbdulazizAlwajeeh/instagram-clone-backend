@@ -8,9 +8,6 @@ import { AuthModule } from './auth/auth.module';
 import { ProfileModule } from './profile/profile.module';
 import { PostModule } from './post/post.module';
 import { ChatModule } from './chat/chat.module';
-import jwtConfig from './config/jwt.config';
-import { APP_GUARD } from '@nestjs/core';
-import { JwtAuthGuard } from './common/guards/jwt-authorize.guard';
 
 const ENV = process.env.NODE_ENV;
 
@@ -18,7 +15,7 @@ const ENV = process.env.NODE_ENV;
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, jwtConfig],
+      load: [databaseConfig],
       envFilePath: !ENV ? '.env.development' : '.env.' + ENV.trim()
     }),
     TypeOrmModule.forRootAsync({
@@ -43,10 +40,6 @@ const ENV = process.env.NODE_ENV;
   controllers: [AppController],
   providers: [
     AppService,
-    {
-      provide: APP_GUARD,
-      useClass: JwtAuthGuard,
-    },
   ],
 })
 export class AppModule { }
