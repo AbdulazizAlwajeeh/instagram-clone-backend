@@ -8,8 +8,16 @@ import { ApiOperation } from '@nestjs/swagger';
 export class ProfileController {
     constructor(private readonly profileService: ProfileService) { }
 
+    @Get('check-username/:username')
+    @ApiOperation({ summary: 'Checks if a username is already taken' })
+    checkUsername(
+        @Param('username') username: string,
+        @GetUser() user: any) {
+        return this.profileService.isUsernameTaken(username, user.sub);
+    }
+
     @Get(':id')
-    @ApiOperation({summary: 'Fetches a profile by ID'})
+    @ApiOperation({ summary: 'Fetches a profile by ID' })
     findOne(
         @Param('id', ParseUUIDPipe) targetId: string,
         @GetUser() user: any) {
@@ -17,7 +25,7 @@ export class ProfileController {
     }
 
     @Post(':id/follow')
-    @ApiOperation({summary: 'Follows/unfollows a profile'})
+    @ApiOperation({ summary: 'Follows/unfollows a profile' })
     toggleFollow(
         @Param('id', ParseUUIDPipe) targetId: string,
         @GetUser() user: any) {
@@ -25,7 +33,7 @@ export class ProfileController {
     }
 
     @Patch()
-    @ApiOperation({summary: 'Updates a profile'})
+    @ApiOperation({ summary: 'Updates a profile' })
     update(
         @GetUser() user: any,
         @Body() updateProfileDto: UpdateProfileDto,

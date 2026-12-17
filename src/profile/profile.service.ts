@@ -14,8 +14,9 @@ export class ProfileService {
         private readonly followRepo: Repository<Follows>,
     ) { }
 
-    async isUsernameTaken(username: string): Promise<boolean> {
-        return await this.profileRepo.exists({ where: { username } });
+    async isUsernameTaken(username: string, id: string | null = null): Promise<{ isTaken: boolean }> {
+        const isTaken = await this.profileRepo.exists({ where: { username, ...(id ? { id: Not(id) } : {}), } });
+        return { isTaken };
     }
 
     async create(id: string, username: string) {

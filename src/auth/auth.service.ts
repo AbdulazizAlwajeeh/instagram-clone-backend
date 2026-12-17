@@ -1,4 +1,4 @@
-import { Injectable} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import { Users } from './entities/user.entity';
@@ -24,8 +24,8 @@ export class AuthService {
     const emailRegistered = await this.userRepo.findOne({ where: { email } });
     if (emailRegistered) { throw new AuthException(AuthErrorCode.email_exists); }
 
-    const usernameTaken = await this.profileService.isUsernameTaken(username);
-    if (usernameTaken) { throw new AuthException(AuthErrorCode.username_exists); }
+    const { isTaken } = await this.profileService.isUsernameTaken(username);
+    if (isTaken) { throw new AuthException(AuthErrorCode.username_exists); }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -56,6 +56,7 @@ export class AuthService {
     const payload = { sub: user.id, email: user.email };
 
     return {
+      id: user.id,
       access_token: await this.jwtService.signAsync(payload),
     };
   }
