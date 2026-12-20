@@ -2,6 +2,7 @@ import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { LoginDto } from '../../src/auth/dto/login.dto';
 import { SignupDto } from '../../src/auth/dto/signup.dto';
+import { MailService } from '../../src/mail/mail.service';
 
 export async function authenticateUser(
     app: INestApplication,
@@ -9,6 +10,20 @@ export async function authenticateUser(
 ) {
 
     const { email, password } = credentials;
+
+    const mailService = app.get(MailService);
+    const sendMock = mailService.sendEmailVerificationLink as jest.Mock | undefined;
+
+    if (sendMock?.mock?.calls) {
+        const lastCall = [...sendMock.mock.calls].reverse().find(([to]) => to === email);
+        const token = lastCall?.[1];
+
+        if (token) {
+            await request(app.getHttpServer())
+                .get(`/auth/verify-email?token=${token}`)
+                .expect(200);
+        }
+    }
 
     const loginRes = await request(app.getHttpServer())
         .post('/auth/login')

@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { ProfileModule } from './profile/profile.module';
 import { PostModule } from './post/post.module';
 import { ChatModule } from './chat/chat.module';
+import { MailModule } from './mail/mail.module';
 
 const ENV = process.env.NODE_ENV;
 
@@ -36,6 +37,7 @@ const ENV = process.env.NODE_ENV;
     ProfileModule,
     PostModule,
     ChatModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [

@@ -4,6 +4,7 @@ export enum AuthErrorCode {
     invalid_credentials = 'invalid_credentials',
     username_exists = 'username_exists',
     email_exists = 'email_exists',
+    email_not_confirmed = 'email_not_confirmed',
 }
 
 export class AuthException extends HttpException {

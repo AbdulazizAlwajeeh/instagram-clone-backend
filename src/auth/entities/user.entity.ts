@@ -17,4 +17,7 @@ export class Users {
 
   @Column("character varying", { name: "encrypted_password", length: 255 })
   encryptedPassword: string;
+
+  @Column("boolean", { name: "isVerified", default: false })
+  isVerified: boolean;
 }

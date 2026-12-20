@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import { Users } from './entities/user.entity';
@@ -8,6 +8,7 @@ import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ProfileService } from '../profile/profile.service';
 import { AuthErrorCode, AuthException } from './exceptions/auth.exception';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class AuthService {
@@ -16,27 +17,50 @@ export class AuthService {
     private readonly userRepo: Repository<Users>,
     private readonly profileService: ProfileService,
     private readonly jwtService: JwtService,
+    private readonly mailService: MailService,
   ) { }
+
+  async verifyEmail(token: string): Promise<void> {
+    let payload: { sub: string };
+
+    try {
+      payload = await this.jwtService.verifyAsync(token);
+    } catch {
+      throw new BadRequestException('Invalid or expired verification token');
+    }
+
+
+    const user = await this.userRepo.findOne({ where: { id: payload.sub } });
+
+    await this.userRepo.update(user!.id, { isVerified: true });
+  }
 
   async signup(signupDto: SignupDto) {
     const { email, password, username } = signupDto;
 
-    const emailRegistered = await this.userRepo.findOne({ where: { email } });
-    if (emailRegistered) { throw new AuthException(AuthErrorCode.email_exists); }
+    const existingUser = await this.userRepo.findOne({ where: { email } });
+    if (existingUser?.isVerified) { throw new AuthException(AuthErrorCode.email_exists); }
 
-    const { isTaken } = await this.profileService.isUsernameTaken(username);
-    if (isTaken) { throw new AuthException(AuthErrorCode.username_exists); }
+    let targetUser = existingUser;
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (!targetUser) {
+      const { isTaken } = await this.profileService.isUsernameTaken(username);
+      if (isTaken) { throw new AuthException(AuthErrorCode.username_exists); }
 
-    const newUser = await this.userRepo.create({ email, encryptedPassword: hashedPassword });
-    const savedUser = await this.userRepo.save(newUser);
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const newUser = this.userRepo.create({ email, encryptedPassword: hashedPassword });
+      targetUser = await this.userRepo.save(newUser);
 
-    await this.profileService.create(savedUser.id, username);
+      await this.profileService.create(targetUser.id, username);
+    }
+
+    const token = await this.jwtService.signAsync({ sub: targetUser.id });
+
+    await this.mailService.sendEmailVerificationLink(targetUser.email, token);
 
     return {
       message: 'User registered successfully',
-      userId: savedUser.id
+      userId: targetUser.id
     };
   }
 
@@ -46,6 +70,10 @@ export class AuthService {
     const user = await this.userRepo.findOne({ where: { email } });
     if (!user) {
       throw new AuthException(AuthErrorCode.invalid_credentials);
+    }
+
+    if (!user.isVerified) {
+      throw new AuthException(AuthErrorCode.email_not_confirmed);
     }
 
     const isPasswordMatching = await bcrypt.compare(password, user.encryptedPassword);

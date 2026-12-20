@@ -9,6 +9,7 @@ import jwtConfig from '../config/jwt.config';
 import { ProfileModule } from '../profile/profile.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from '../common/guards/jwt-authorize.guard';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Users]),
@@ -25,7 +26,8 @@ import { JwtAuthGuard } from '../common/guards/jwt-authorize.guard';
       };
     },
   }),
-    ProfileModule
+    ProfileModule,
+    MailModule,
   ],
   controllers: [AuthController],
   providers: [
